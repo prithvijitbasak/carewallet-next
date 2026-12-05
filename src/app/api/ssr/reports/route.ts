@@ -25,12 +25,14 @@ export async function GET(req: NextRequest) {
     const endDateParam = searchParams.get("endDate");
     const pageParam = searchParams.get("page");
     const limitParam = searchParams.get("limit");
+    const searchParam = searchParams.get("search");
 
     const data = await reportsService.getReportsData(user, {
       startDateParam: startDateParam || undefined,
       endDateParam: endDateParam || undefined,
       pageParam: pageParam || undefined,
       limitParam: limitParam || undefined,
+      searchParam: searchParam || undefined,
     });
 
     return NextResponse.json(data);
