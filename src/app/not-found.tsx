@@ -24,7 +24,7 @@ export default function NotFound() {
       </div>
 
       <p className="mt-8 text-gray-500 text-sm">
-        © {new Date().getFullYear()} | PB Expense Tracker
+        © {new Date().getFullYear()} | CareWallet
       </p>
     </div>
   );
