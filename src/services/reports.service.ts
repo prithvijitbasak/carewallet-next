@@ -30,6 +30,7 @@ export interface ReportsQueryOptions {
   endDateParam?: string;
   pageParam?: string;
   limitParam?: string;
+  searchParam?: string;
 }
 
 export class ReportsService {
@@ -69,18 +70,24 @@ export class ReportsService {
       }
     }
 
-    // Default range is from January 1st of current year to today
     const defaultStartDate = `01-01-${yearNum}`;
     const defaultEndDate = `${String(dateNum).padStart(2, "0")}-${String(
       monthNum + 1
     ).padStart(2, "0")}-${yearNum}`;
 
-    const startDateStr = options.startDateParam || defaultStartDate;
+    let startDateStr = options.startDateParam || defaultStartDate;
     const endDateStr = options.endDateParam || defaultEndDate;
+
+    if (!options.startDateParam && options.endDateParam) {
+      const endParts = options.endDateParam.split("-");
+      if (endParts.length === 3) {
+        startDateStr = `01-01-${endParts[2]}`;
+      }
+    }
+
     const pageNum = parseInt(options.pageParam || "1", 10) || 1;
     const limitNum = parseInt(options.limitParam || "10", 10) || 10;
 
-    // Convert DD-MM-YYYY to YYYY-MM-DD for JavaScript Date constructor
     const startDateParts = startDateStr.split("-");
     const endDateParts = endDateStr.split("-");
 
@@ -98,7 +105,8 @@ export class ReportsService {
       startDate,
       endDate,
       pageNum,
-      limitNum
+      limitNum,
+      options.searchParam
     );
 
     return {

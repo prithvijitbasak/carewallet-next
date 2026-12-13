@@ -251,23 +251,45 @@ export class ExpenseRepository {
     return finalData;
   }
 
-  // Generates paginated report of expenses between two dates with grand total
   async getDateRangeReport(
     userId: string | mongoose.Types.ObjectId,
     startDate: Date,
     endDate: Date,
     page: number = 1,
-    limit: number = 10
+    limit: number = 10,
+    search?: string,
+    getAll: boolean = false
   ) {
     await connectDb();
 
     const skip = (page - 1) * limit;
-    const matchQuery = {
+    const matchQuery: {
+      user: mongoose.Types.ObjectId;
+      date: { $gte: Date; $lte: Date };
+      $or?: Array<Record<string, { $regex: string; $options: string }>>;
+    } = {
       user: new mongoose.Types.ObjectId(userId),
       date: { $gte: startDate, $lte: endDate },
     };
 
-    // Run count/sum aggregation and document retrieval in parallel for speed
+    const trimmedSearch = search ? search.trim() : "";
+    if (trimmedSearch) {
+      const escapedSearch = trimmedSearch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      matchQuery.$or = [
+        { title: { $regex: escapedSearch, $options: "i" } },
+        { category: { $regex: escapedSearch, $options: "i" } },
+        { notes: { $regex: escapedSearch, $options: "i" } },
+      ];
+    }
+
+    const expensesQuery = Expense.find(matchQuery)
+      .select("_id title amount category date notes createdAt updatedAt")
+      .sort({ date: -1 });
+
+    if (!getAll) {
+      expensesQuery.skip(skip).limit(limit);
+    }
+
     const [totalStats, expenses] = await Promise.all([
       Expense.aggregate([
         { $match: matchQuery },
@@ -279,12 +301,7 @@ export class ExpenseRepository {
           },
         },
       ]),
-      Expense.find(matchQuery)
-        .select("_id title amount category date notes createdAt updatedAt")
-        .sort({ date: -1 })
-        .skip(skip)
-        .limit(limit)
-        .lean(),
+      expensesQuery.lean(),
     ]);
 
     const totalAmount = totalStats.length > 0 ? totalStats[0].totalAmount : 0;
@@ -294,9 +311,9 @@ export class ExpenseRepository {
       totalAmount: totalAmount.toFixed(2),
       pagination: {
         totalRecords,
-        currentPage: page,
-        totalPages: Math.ceil(totalRecords / limit) || 1,
-        limit,
+        currentPage: getAll ? 1 : page,
+        totalPages: getAll ? 1 : Math.ceil(totalRecords / limit) || 1,
+        limit: getAll ? totalRecords : limit,
       },
       expenses,
     };

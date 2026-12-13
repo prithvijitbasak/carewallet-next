@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PB Expense Tracker",
+  title: "CareWallet",
   description: "Track your day-to-day expenses easily and effectively",
   icons: {
     icon: "/images/exp-favicon.png",

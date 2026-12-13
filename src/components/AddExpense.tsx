@@ -4,7 +4,7 @@
 
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import { FaTrash, FaPlus, FaChevronDown } from "react-icons/fa";
+import { FaTrash, FaPlus, FaChevronDown, FaCopy } from "react-icons/fa";
 
 interface InputFieldItem {
   id: number;
@@ -92,13 +92,34 @@ const AddExpense: React.FC<AddExpenseProps> = ({
     ]);
   };
 
-  // Removes an expense row by its unique ID (maintaining at least 1 row)
   const deleteInputFields = (id: number) => {
     if (inputFields.length > 1) {
       setInputFields((prev) => prev.filter((field) => field.id !== id));
     } else {
       toast.info("At least one expense row is required");
     }
+  };
+
+  const duplicateInputFields = (id: number) => {
+    const updatedFields: InputFieldItem[] = [];
+
+    for (let i = 0; i < inputFields.length; i++) {
+      const currentItem = inputFields[i];
+      updatedFields.push(currentItem);
+
+      if (currentItem.id === id) {
+        updatedFields.push({
+          id: Date.now() + Math.random(),
+          title: currentItem.title,
+          amount: currentItem.amount,
+          category: currentItem.category,
+          date: currentItem.date,
+          note: currentItem.note,
+        });
+      }
+    }
+
+    setInputFields(updatedFields);
   };
 
   // Validates all rows and sends batch POST request to /api/expenses
@@ -312,11 +333,18 @@ const AddExpense: React.FC<AddExpenseProps> = ({
                 />
               </div>
 
-              {/* Remove row button */}
-              <div className="md:col-span-1 flex justify-center pt-2 md:pt-0">
+              <div className="md:col-span-1 flex items-center justify-center gap-1 pt-2 md:pt-0">
                 <button
                   type="button"
-                  className="text-gray-400 hover:text-red-600 cursor-pointer p-2 rounded-lg hover:bg-red-50 transition-colors"
+                  className="text-gray-400 hover:text-[#4caf50] cursor-pointer p-1.5 rounded-lg hover:bg-green-50 transition-colors"
+                  onClick={() => duplicateInputFields(field.id)}
+                  title="Duplicate this row"
+                >
+                  <FaCopy className="text-base" />
+                </button>
+                <button
+                  type="button"
+                  className="text-gray-400 hover:text-red-600 cursor-pointer p-1.5 rounded-lg hover:bg-red-50 transition-colors"
                   onClick={() => deleteInputFields(field.id)}
                   title="Remove this row"
                 >
